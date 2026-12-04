@@ -109,7 +109,7 @@ dependencies:
   wakelock_plus: ^1.7.0
   m_extension_server:
     git:
-      url: https://github.com/kodjodevf/m_extension_server.git
+      url: https://github.com/nandparticles/m_extension_server.git
   flutter_tts: ^4.2.5
   code_assets: ^2.0.0
   hooks: ^2.2.0
