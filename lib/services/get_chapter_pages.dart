@@ -1,19 +1,19 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:mangayomi/modules/manga/reader/u_chap_data_preload.dart';
-import 'package:mangayomi/modules/more/settings/browse/providers/browse_state_provider.dart';
+import 'package:mangayomi/services/reader/u_chap_data_preload.dart';
+import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/services/isolate_service.dart';
 import 'package:mangayomi/services/chapter_cache.dart';
 import 'package:mangayomi/utils/downloaded_page_file.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/page.dart';
-import 'package:mangayomi/modules/library/providers/file_scanner.dart';
-import 'package:mangayomi/modules/manga/archive_reader/providers/archive_reader_providers.dart';
+import 'package:mangayomi/services/local_folders.dart';
+import 'package:mangayomi/services/archive_reader/providers/archive_reader_providers.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/services/downloaded_chapter.dart';
 import 'package:mangayomi/utils/utils.dart';
-import 'package:mangayomi/modules/more/providers/incognito_mode_state_provider.dart';
+import 'package:mangayomi/providers/incognito_mode_state_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'get_chapter_pages.g.dart';
 
@@ -131,18 +131,22 @@ Future<GetChapterPagesModel> getChapterPages(
         }
       } else {
         // With no urls from the cache and none from the source, the folder on
-        // disk is the only thing that knows how many pages there are.
+        // disk is the only thing that knows how many pages there are. Each
+        // page on disk carries its file, found here once, so that nothing
+        // looks it up again while the reader builds the page.
+        final pageFiles = downloaded?.pageFiles ?? const <File>[];
         final pageCount = pageUrls.isNotEmpty
             ? pageUrls.length
-            : downloaded!.pageCount;
+            : pageFiles.length;
         for (var i = 0; i < pageCount; i++) {
           archiveImages.add(null);
-          chapterModel.localImagePaths.add(null);
-          if (await findDownloadedPageFileAsync(path!, i) != null) {
-            isLocaleList.add(true);
-          } else {
-            isLocaleList.add(false);
-          }
+          final file = i < pageFiles.length
+              ? pageFiles[i]
+              : path == null
+              ? null
+              : await findDownloadedPageFileAsync(path, i);
+          chapterModel.localImagePaths.add(file?.path);
+          isLocaleList.add(file != null);
         }
       }
       // The reader indexes pageUrls, isLocaleList and archiveImages together,
